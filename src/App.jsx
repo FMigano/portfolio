@@ -13,27 +13,33 @@ const navigation = [
 const projects = [
   {
     title: 'iBorrow',
-    type: 'Mobile app',
-    description: 'A simpler way to discover, lend, and keep track of books in a community.',
-    stack: ['Flutter', 'Firebase'],
+    type: 'Mobile library',
+    description: 'A community library for discovering books, managing loans, and sharing reading recommendations.',
+    stack: ['Flutter', 'Supabase', 'SQLite'],
     accent: 'project-purple',
+    demo: 'library',
+    features: ['Search local and Google Books catalogs', 'Request loans and returns', 'Track due dates and reminders'],
     repo: 'https://github.com/FMigano/iborrow_project',
   },
   {
-    title: 'Lexia Community',
-    type: 'Community app',
-    description: 'A welcoming space where parents of children with dyslexia can find support.',
-    stack: ['Flutter', 'Firebase'],
-    accent: 'project-blue',
-    repo: 'https://github.com/FMigano/lexia_app2',
+    title: 'Re:Devs',
+    type: 'Developer community',
+    description: 'A place for developers to share knowledge, ask questions, and build a stronger community.',
+    stack: ['Flutter', 'Firebase', 'Dart'],
+    accent: 'project-green',
+    demo: 'community',
+    features: ['Publish posts, tutorials, and questions', 'Vote, bookmark, and discuss', 'AI-assisted writing and discovery'],
+    repo: 'https://github.com/FMigano/re-devs',
   },
   {
-    title: 'Re:Devs',
-    type: 'Web platform',
-    description: 'A developer community for sharing code and solving problems together.',
-    stack: ['Dart', 'Q&A'],
-    accent: 'project-green',
-    repo: 'https://github.com/FMigano/devslog_project',
+    title: 'Lexia Community',
+    type: 'Family support app',
+    description: 'A supportive space connecting parents of children with dyslexia and trusted professionals.',
+    stack: ['Flutter', 'Firebase'],
+    accent: 'project-blue',
+    demo: 'lexia',
+    features: ['Connect with families and professionals', 'Find specialists and book appointments', 'Follow child learning progress'],
+    repo: 'https://github.com/FMigano/lexia_app2',
   },
 ]
 
@@ -84,6 +90,15 @@ function App() {
 
   return (
     <main className={`site-shell${isDarkMode ? ' theme-dark' : ''}`}>
+      <div className="ambient-scene" aria-hidden="true">
+        <div className="ambient-glow" />
+        <div className="ambient-object">
+          <span className="ambient-orb" />
+          <span className="ambient-ring ambient-ring-one" />
+          <span className="ambient-ring ambient-ring-two" />
+          <span className="ambient-ring ambient-ring-three" />
+        </div>
+      </div>
       <aside className={`sidebar${isMenuOpen ? ' is-open' : ''}`}>
         <a className="sidebar-brand" href="#top" onClick={closeMenu}>
           Frederick Migano
@@ -157,14 +172,46 @@ function App() {
           <div className="project-grid">
             {projects.map((project) => (
               <article className={`project-card ${project.accent}`} key={project.title}>
-                <div className="project-pattern" />
-                <div className="project-card-top"><span>{project.type}</span><span>↗</span></div>
+                <div className="project-card-top"><span>{project.type}</span><span className="preview-label">FEATURE PREVIEW</span></div>
+                <div className={`demo-screen demo-${project.demo}`} role="img" aria-label={`${project.title} feature preview`}>
+                  <div className="demo-windowbar"><span /><span /><span /><small>APP PREVIEW</small></div>
+                  {project.demo === 'library' && (
+                    <div className="library-demo">
+                      <div className="book-cover"><span>THE<br />MIDNIGHT<br />LIBRARY</span><small>MATT HAIG</small></div>
+                      <div className="demo-copy">
+                        <p className="demo-eyebrow">YOUR NEXT READ</p>
+                        <h3>The Midnight Library</h3>
+                        <p>Matt Haig · Fiction</p>
+                        <span className="demo-status"><i /> 2 copies available</span>
+                      </div>
+                      <div className="demo-action">Request this book <span>↗</span></div>
+                    </div>
+                  )}
+                  {project.demo === 'community' && (
+                    <div className="community-demo">
+                      <div className="demo-author"><span className="author-avatar">JM</span><span><strong>Jamie M.</strong><small>Flutter developer · 2h</small></span><b>•••</b></div>
+                      <p className="demo-eyebrow">DISCUSSION · FLUTTER</p>
+                      <h3>How do you structure a Flutter app?</h3>
+                      <p className="demo-description">Sharing the architecture that helped our team ship with confidence.</p>
+                      <div className="post-tags"><span>architecture</span><span>best-practices</span></div>
+                      <div className="post-actions"><span>↑ &nbsp;128</span><span>◯ &nbsp;24 replies</span><span>♧ &nbsp;Save</span></div>
+                    </div>
+                  )}
+                  {project.demo === 'lexia' && (
+                    <div className="lexia-demo">
+                      <div className="lexia-heading"><span className="lexia-mark">L</span><span><strong>Your support circle</strong><small>Parents & professionals</small></span><span className="demo-online"><i /> 8 online</span></div>
+                      <div className="support-note"><span className="support-avatar">A</span><p><strong>Anna P.</strong><br />Small wins matter. What helped your child enjoy reading this week?</p><span>♡</span></div>
+                      <div className="progress-demo"><span className="progress-ring"><strong>72</strong><small>%</small></span><span><strong>Learning progress</strong><small>3 milestones reached this month</small><span className="progress-track"><i /></span></span></div>
+                    </div>
+                  )}
+                </div>
                 <div className="project-card-body">
                   <h2>{project.title}</h2>
                   <p>{project.description}</p>
+                  <ul className="feature-list">{project.features.map((feature) => <li key={feature}>{feature}</li>)}</ul>
                   <div className="card-tags">{project.stack.map((item) => <span key={item}>{item}</span>)}</div>
                 </div>
-                <a className="card-link" href={project.repo} target="_blank" rel="noreferrer" aria-label={`View ${project.title} on GitHub`}><ArrowUpRight /></a>
+                <a className="card-link" href={project.repo} target="_blank" rel="noreferrer" aria-label={`View ${project.title} on GitHub`}>View project <ArrowUpRight /></a>
               </article>
             ))}
           </div>
