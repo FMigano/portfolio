@@ -1,11 +1,45 @@
 import { useEffect, useState } from 'react'
+import {
+  siAndroidstudio,
+  siBootstrap,
+  siDart,
+  siDocker,
+  siExpress,
+  siFigma,
+  siFirebase,
+  siFlutter,
+  siGit,
+  siGithub,
+  siJavascript,
+  siLaravel,
+  siMysql,
+  siNodedotjs,
+  siPhp,
+  siPostman,
+  siPython,
+  siReact,
+  siSqlite,
+  siSupabase,
+  siTailwindcss,
+  siTypescript,
+  siVuedotjs,
+} from 'simple-icons'
 import profileImg from './assets/Picture1.jpg'
+import javascriptCertificate from './assets/javascript-foundations.png'
+import reactExploreCertificate from './assets/explore-react.png'
+import reactAuthCertificate from './assets/react-authentication.png'
+import reactHooksCertificate from './assets/react-hooks.png'
+import dockerCertificate from './assets/docker-foundations.png'
+import copilotCareerCertificate from './assets/github-copilot-career.png'
+import aiCopilotCertificate from './assets/ai-copilot.png'
 import './App.css'
+import PortfolioChat from './PortfolioChat'
 
 const navigation = [
   { href: '#top', label: 'Home', icon: '⌂' },
   { href: '#work', label: 'Projects', icon: '▦' },
   { href: '#journey', label: 'Journey', icon: '◫' },
+  { href: '#certificates', label: 'Certificates', icon: '◇' },
   { href: '#stack', label: 'Stack', icon: '◇' },
   { href: '#contact', label: 'Availability', icon: '□' },
 ]
@@ -44,6 +78,74 @@ const projects = [
 ]
 
 const contactEmail = 'miganofrederickallen@gmail.com'
+
+const certificates = [
+  { title: 'JavaScript Foundations Professional', issuer: 'Mozilla', image: javascriptCertificate },
+  { title: 'Explore React.js Development', issuer: 'LinkedIn Learning', image: reactExploreCertificate },
+  { title: 'React: Authentication', issuer: 'LinkedIn Learning', image: reactAuthCertificate },
+  { title: 'React Hooks', issuer: 'LinkedIn Learning', image: reactHooksCertificate },
+  { title: 'Docker Foundations Professional', issuer: 'Docker', image: dockerCertificate },
+  { title: 'Career Essentials in GitHub Copilot', issuer: 'GitHub', image: copilotCareerCertificate },
+  { title: 'AI Pair Programming with GitHub Copilot', issuer: 'GitHub', image: aiCopilotCertificate },
+]
+
+const skillGroups = [
+  {
+    title: 'Languages',
+    skills: [
+      { name: 'JavaScript', icon: siJavascript },
+      { name: 'TypeScript', icon: siTypescript },
+      { name: 'Dart', icon: siDart },
+      { name: 'PHP', icon: siPhp },
+      { name: 'Python', icon: siPython },
+      { name: 'SQL' },
+    ],
+  },
+  {
+    title: 'Frameworks',
+    skills: [
+      { name: 'React', icon: siReact },
+      { name: 'Vue.js', icon: siVuedotjs },
+      { name: 'Flutter', icon: siFlutter },
+      { name: 'React Native', icon: siReact },
+      { name: 'Laravel', icon: siLaravel },
+      { name: 'Express.js', icon: siExpress },
+      { name: 'Bootstrap', icon: siBootstrap },
+      { name: 'Tailwind CSS', icon: siTailwindcss },
+    ],
+  },
+  {
+    title: 'Backend & data',
+    skills: [
+      { name: 'Firebase', icon: siFirebase },
+      { name: 'Supabase', icon: siSupabase },
+      { name: 'MySQL', icon: siMysql },
+      { name: 'SQLite', icon: siSqlite },
+    ],
+  },
+  {
+    title: 'Tools',
+    skills: [
+      { name: 'Git', icon: siGit },
+      { name: 'GitHub', icon: siGithub },
+      { name: 'Docker', icon: siDocker },
+      { name: 'Node.js', icon: siNodedotjs },
+      { name: 'Postman', icon: siPostman },
+      { name: 'Figma', icon: siFigma },
+      { name: 'Android Studio', icon: siAndroidstudio },
+    ],
+  },
+]
+
+const practices = [
+  'Agile & Scrum',
+  'Object-oriented programming',
+  'Codebase architecture',
+  'Manual QA testing',
+  'Debugging & root-cause analysis',
+  'Responsive & performance testing',
+  'Technical documentation',
+]
 
 function ArrowUpRight() {
   return (
@@ -101,11 +203,11 @@ function App() {
       </div>
       <aside className={`sidebar${isMenuOpen ? ' is-open' : ''}`}>
         <a className="sidebar-brand" href="#top" onClick={closeMenu}>
-          Frederick Migano
+          <span>Frederick Allen</span>
         </a>
         <p className="sidebar-label">Explore</p>
         <nav className="sidebar-nav" aria-label="Portfolio navigation">
-          {navigation.slice(0, 4).map(({ href, label, icon }) => (
+          {navigation.slice(0, 5).map(({ href, label, icon }) => (
             <a className={activeSection === href ? 'is-active' : ''} href={href} key={href} onClick={closeMenu}>
               <span className="sidebar-icon" aria-hidden="true">{icon}</span>
               <span>{label}</span>
@@ -150,6 +252,10 @@ function App() {
             <p className="profile-lede">I&apos;m a 4th year college student building web and mobile applications with care, curiosity, and a practical approach to technology.</p>
             <p className="profile-lede">These days, I&apos;m focused on exploring new technologies, working on useful projects, and turning ideas into things people enjoy using.</p>
             <div className="profile-badge">✦ Currently open to opportunities</div>
+            <a className="resume-download" href="/Frederick_Allen_Migano_Resume.pdf" download="Frederick_Allen_Migano_Resume.pdf">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m-3-3 3 3 3-3M3 12v2h10v-2" /></svg>
+              Download Resume
+            </a>
             <p className="kicker tools-label">Tools in my workflow</p>
             <div className="tool-list"><span>React</span><span>Flutter</span><span>Firebase</span><span>GitHub</span></div>
             <div className="social-links">
@@ -219,22 +325,80 @@ function App() {
 
         <section className="split-section" id="journey">
           <div><p className="kicker">02 · Journey</p><h2>Learning by<br /><em>building.</em></h2></div>
-          <div className="journey-copy"><p>Every project is a chance to ask better questions. I like working across the stack, from shaping an idea and designing an interface to making the details feel reliable.</p><p>My work is still growing, but the direction is clear: build useful things, stay curious, and make the next version better than the last.</p></div>
+          <div className="journey-copy">
+            <article className="education-entry">
+              <p className="education-period">2022–Present</p>
+              <h3>National University – Dasmariñas</h3>
+              <p className="education-location">Dasmariñas, Cavite</p>
+              <p><strong>Bachelor of Science in Information Technology</strong><br />Major in Mobile &amp; Web Development</p>
+              <p>4th-year student · Core focus: mobile and web development, networking</p>
+            </article>
+            <p>Every project is a chance to ask better questions. I like working across the stack, from shaping an idea and designing an interface to making the details feel reliable.</p>
+            <p>My work is still growing, but the direction is clear: build useful things, stay curious, and make the next version better than the last.</p>
+          </div>
+        </section>
+
+        <section className="certificates-section" id="certificates">
+          <div className="section-topline">
+            <p className="kicker">03 · Certificates</p>
+            <span className="certificate-count">{certificates.length} credentials</span>
+          </div>
+          <div className="certificate-grid">
+            {certificates.map((certificate) => (
+              <article className="certificate-card" key={certificate.title}>
+                <button type="button" className="certificate-preview" aria-label={`View ${certificate.title}`} onClick={(event) => event.currentTarget.querySelector('img')?.requestFullscreen?.()}>
+                  <img src={certificate.image} alt={certificate.title} />
+                  <span>View certificate ↗</span>
+                </button>
+                <div className="certificate-card-body">
+                  <p>{certificate.issuer}</p>
+                  <h3>{certificate.title}</h3>
+                </div>
+              </article>
+            ))}
+          </div>
         </section>
 
         <section className="stack-section" id="stack">
-          <p className="kicker">03 · Stack</p>
-          <div className="stack-cloud"><span>JavaScript</span><span>React</span><span>Flutter</span><span>Dart</span><span>Firebase</span><span>Git</span><span>Figma</span></div>
+          <p className="kicker">04 · Stack</p>
+          <div className="stack-groups">
+            {skillGroups.map((group) => (
+              <article className="stack-group" key={group.title}>
+                <h3>{group.title}</h3>
+                <div className="stack-cloud">
+                  {group.skills.map(({ name, icon }) => (
+                    <span className="stack-skill" key={name}>
+                      {icon ? (
+                        <svg viewBox="0 0 24 24" aria-hidden="true" style={{ color: `#${icon.hex}` }}>
+                          <path d={icon.path} />
+                        </svg>
+                      ) : (
+                        <span className="stack-skill-mark" aria-hidden="true">SQL</span>
+                      )}
+                      {name}
+                    </span>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="practice-list">
+            <h3>Practices</h3>
+            <div className="practice-cloud">
+              {practices.map((practice) => <span key={practice}>{practice}</span>)}
+            </div>
+          </div>
         </section>
 
         <section className="contact-section" id="contact">
-          <p className="kicker">04 · Availability</p>
+          <p className="kicker">05 · Availability</p>
           <h2>Have something<br /><em>in mind?</em></h2>
           <a className="contact-button" href={`mailto:${contactEmail}`}>Let&apos;s talk <ArrowUpRight /></a>
         </section>
 
         <footer className="site-footer"><span>© 2026 Frederick Allen Migano</span><span>Made with intention · Dasmariñas, PH</span></footer>
       </div>
+      <PortfolioChat />
     </main>
   )
 }
