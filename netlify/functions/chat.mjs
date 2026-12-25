@@ -31,11 +31,11 @@ function jsonResponse(statusCode, body) {
 
 function validateMessages(messages) {
   if (!Array.isArray(messages) || messages.length < 1 || messages.length > 8) return false
-  if (messages[messages.length - 1]?.role !== 'user') return false
+  if (messages[0]?.role !== 'user' || messages[messages.length - 1]?.role !== 'user') return false
 
-  return messages.every((message) => (
+  return messages.every((message, index) => (
     message
-    && ['user', 'assistant'].includes(message.role)
+    && message.role === (index % 2 === 0 ? 'user' : 'assistant')
     && typeof message.content === 'string'
     && message.content.trim().length > 0
     && message.content.length <= 1000
@@ -62,35 +62,43 @@ export async function handler(event) {
     return jsonResponse(400, { error: 'Send up to 8 valid messages, ending with a question.' })
   }
 
-  const apiKey = process.env.OPENAI_API_KEY
+  const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) {
     return jsonResponse(503, { error: "The AI assistant isn't configured yet. Please email Frederick instead." })
   }
 
   let providerResponse
   try {
-    providerResponse = await fetch('https://api.openai.com/v1/responses', {
+    providerResponse = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${apiKey}`,
+        'x-goog-api-key': apiKey,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
-        instructions,
-        input: payload.messages.map(({ role, content }) => ({ role, content: content.trim() })),
-        max_output_tokens: 240,
-        store: false,
+        systemInstruction: {
+          parts: [{ text: instructions }],
+        },
+        contents: payload.messages.map(({ role, content }) => ({
+          role: role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: content.trim() }],
+        })),
+        generationConfig: {
+          maxOutputTokens: 240,
+        },
       }),
       signal: AbortSignal.timeout(20000),
     })
   } catch (error) {
-    console.error('OpenAI request failed:', error.name)
+    console.error('Gemini request failed:', error.name)
+    if (error?.name === 'TimeoutError') {
+      return jsonResponse(504, { error: 'Google Gemini took too long to respond. Check your connection and try again.' })
+    }
     return jsonResponse(502, { error: 'The AI assistant is temporarily unavailable. Please try again later.' })
   }
 
   if (!providerResponse.ok) {
-    console.error('OpenAI returned an unsuccessful status:', providerResponse.status)
+    console.error('Gemini returned an unsuccessful status:', providerResponse.status)
     return jsonResponse(502, { error: 'The AI assistant is temporarily unavailable. Please try again later.' })
   }
 
@@ -98,14 +106,13 @@ export async function handler(event) {
   try {
     result = await providerResponse.json()
   } catch (error) {
-    console.error('OpenAI returned an invalid response:', error.name)
+    console.error('Gemini returned an invalid response:', error.name)
     return jsonResponse(502, { error: 'The AI assistant returned an invalid response. Please try again later.' })
   }
 
-  const answer = result.output
-    ?.flatMap((item) => item.content || [])
-    .filter((item) => item.type === 'output_text')
-    .map((item) => item.text)
+  const answer = result.candidates?.[0]?.content?.parts
+    ?.map((part) => part.text)
+    .filter((text) => typeof text === 'string')
     .join('\n')
     .trim()
 

@@ -39,6 +39,9 @@ function PortfolioChat() {
     if (!content || isSending) return
 
     const conversation = [...messages, { role: 'user', content }]
+    const history = conversation.slice(1).slice(-8)
+    if (history[0]?.role === 'assistant') history.shift()
+
     setMessages(conversation)
     setInput('')
     setIsSending(true)
@@ -47,7 +50,7 @@ function PortfolioChat() {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: conversation.slice(-8) }),
+        body: JSON.stringify({ messages: history }),
       })
       const result = await response.json()
 
@@ -93,7 +96,7 @@ function PortfolioChat() {
             </button>
           </header>
 
-          <p className="portfolio-chat-note">AI answers may be inaccurate. Messages go to OpenAI; don&apos;t share sensitive info.</p>
+          <p className="portfolio-chat-note">AI answers may be inaccurate. Messages go to Google Gemini; on its free tier, Google may use them to improve its products. Don&apos;t share sensitive info.</p>
 
           <div className="portfolio-chat-messages" role="log" aria-live="polite" aria-relevant="additions">
             {messages.map((message, index) => (
