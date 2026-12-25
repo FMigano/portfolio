@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   siAndroidstudio,
   siBootstrap,
@@ -38,11 +38,41 @@ import PortfolioChat from './PortfolioChat'
 const navigation = [
   { href: '#top', label: 'Home', icon: '⌂' },
   { href: '#work', label: 'Projects', icon: '▦' },
+  { href: '#arcade', label: 'Mini-games', icon: '✳' },
   { href: '#journey', label: 'Journey', icon: '◫' },
   { href: '#certificates', label: 'Certificates', icon: '◇' },
   { href: '#stack', label: 'Stack', icon: '◇' },
   { href: '#contact', label: 'Availability', icon: '□' },
 ]
+
+const quizQuestions = [
+  {
+    question: 'Which JavaScript method creates a new array without changing the original?',
+    options: ['forEach()', 'map()', 'push()'],
+    answer: 1,
+  },
+  {
+    question: 'Which React hook stores a value that can trigger a re-render?',
+    options: ['useState()', 'useMemo()', 'useEffect()'],
+    answer: 0,
+  },
+  {
+    question: 'What does CSS stand for?',
+    options: ['Computer Style Sheets', 'Creative Style Syntax', 'Cascading Style Sheets'],
+    answer: 2,
+  },
+]
+
+function createMemoryDeck() {
+  const cards = ['JS', 'JS', 'CSS', 'CSS', 'UI', 'UI', 'API', 'API'].map((value, id) => ({ id, value }))
+
+  for (let index = cards.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1))
+    ;[cards[index], cards[swapIndex]] = [cards[swapIndex], cards[index]]
+  }
+
+  return cards
+}
 
 const projects = [
   {
@@ -158,104 +188,190 @@ function ArrowUpRight() {
 function App() {
   const [activeSection, setActiveSection] = useState('#top')
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [quizIndex, setQuizIndex] = useState(0)
+  const [quizScore, setQuizScore] = useState(0)
+  const [quizChoice, setQuizChoice] = useState(null)
+  const [reactionStatus, setReactionStatus] = useState('idle')
+  const [reactionDelay, setReactionDelay] = useState(0)
+  const [reactionStartedAt, setReactionStartedAt] = useState(0)
+  const [reactionTime, setReactionTime] = useState(null)
+  const [memoryDeck, setMemoryDeck] = useState(createMemoryDeck)
+  const [memoryFlipped, setMemoryFlipped] = useState([])
+  const [memoryMatched, setMemoryMatched] = useState([])
+  const [memoryMoves, setMemoryMoves] = useState(0)
+  const [tapGameStatus, setTapGameStatus] = useState('idle')
+  const [tapCount, setTapCount] = useState(0)
+  const [tapTime, setTapTime] = useState(7)
+  const [activeCertificate, setActiveCertificate] = useState(null)
+  const memoryTimeout = useRef(null)
+  const certificateDialog = useRef(null)
   const [isDarkMode, setIsDarkMode] = useState(() => {
     if (typeof window === 'undefined') return false
     return window.localStorage.getItem('portfolio-theme') === 'dark'
   })
+
+  const currentQuestion = quizQuestions[quizIndex]
+  const isQuizComplete = quizChoice !== null && quizIndex === quizQuestions.length - 1
 
   useEffect(() => {
     window.localStorage.setItem('portfolio-theme', isDarkMode ? 'dark' : 'light')
   }, [isDarkMode])
 
   useEffect(() => {
+    if (reactionStatus !== 'waiting') return undefined
+
+    const timeout = window.setTimeout(() => {
+      setReactionStartedAt(performance.now())
+      setReactionStatus('go')
+    }, reactionDelay)
+
+    return () => window.clearTimeout(timeout)
+  }, [reactionDelay, reactionStatus])
+
+  useEffect(() => {
+    if (tapGameStatus !== 'running') return undefined
+
+    const interval = window.setInterval(() => {
+      setTapTime((seconds) => {
+        if (seconds <= 1) {
+          setTapGameStatus('done')
+          return 0
+        }
+        return seconds - 1
+      })
+    }, 1000)
+
+    return () => window.clearInterval(interval)
+  }, [tapGameStatus])
+
+  useEffect(() => () => window.clearTimeout(memoryTimeout.current), [])
+
+  useEffect(() => {
+    if (!activeCertificate || !certificateDialog.current) return undefined
+
+    const dialog = certificateDialog.current
+    if (!dialog.open) dialog.showModal()
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        dialog.close()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [activeCertificate])
+
+  useEffect(() => {
     const sections = navigation
-      .map(({ href }) => document.querySelector(href))
+      .map(({ href }) => document.getElementById(href.slice(1)))
       .filter(Boolean)
 
-    if (!('IntersectionObserver' in window)) return undefined
+    let animationFrame = null
+    const updateActiveSection = () => {
+      if (animationFrame !== null) return
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
-        if (visible) setActiveSection(`#${visible.target.id}`)
-      },
-      { rootMargin: '-20% 0px -65% 0px', threshold: [0.1, 0.4, 0.8] },
-    )
+      animationFrame = window.requestAnimationFrame(() => {
+        animationFrame = null
+        const marker = window.innerHeight * 0.32
+        const atPageBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
+        let currentSection = atPageBottom ? sections[sections.length - 1] : sections[0]
 
-    sections.forEach((section) => observer.observe(section))
-    return () => observer.disconnect()
+        if (!atPageBottom) {
+          for (const section of sections) {
+            if (section.getBoundingClientRect().top > marker) break
+            currentSection = section
+          }
+        }
+
+        if (currentSection) setActiveSection(`#${currentSection.id}`)
+      })
+    }
+
+    window.addEventListener('scroll', updateActiveSection, { passive: true })
+    window.addEventListener('resize', updateActiveSection)
+    updateActiveSection()
+
+    return () => {
+      window.removeEventListener('scroll', updateActiveSection)
+      window.removeEventListener('resize', updateActiveSection)
+      if (animationFrame !== null) window.cancelAnimationFrame(animationFrame)
+    }
   }, [])
 
   const closeMenu = () => setIsMenuOpen(false)
 
   return (
     <main className={`site-shell${isDarkMode ? ' theme-dark' : ''}`}>
-      <div className="ambient-scene" aria-hidden="true">
-        <div className="ambient-glow" />
-        <div className="ambient-object">
-          <span className="ambient-orb" />
-          <span className="ambient-ring ambient-ring-one" />
-          <span className="ambient-ring ambient-ring-two" />
-          <span className="ambient-ring ambient-ring-three" />
-        </div>
-      </div>
-      <aside className={`sidebar${isMenuOpen ? ' is-open' : ''}`}>
-        <a className="sidebar-brand" href="#top" onClick={closeMenu}>
-          <span>Frederick Allen</span>
-        </a>
-        <p className="sidebar-label">Explore</p>
-        <nav className="sidebar-nav" aria-label="Portfolio navigation">
-          {navigation.slice(0, 5).map(({ href, label, icon }) => (
-            <a className={activeSection === href ? 'is-active' : ''} href={href} key={href} onClick={closeMenu}>
-              <span className="sidebar-icon" aria-hidden="true">{icon}</span>
-              <span>{label}</span>
-              {label === 'Projects' && <small>3</small>}
-            </a>
-          ))}
-        </nav>
-        <p className="sidebar-label sidebar-label-lower">Elsewhere</p>
-        <nav className="sidebar-nav secondary-nav" aria-label="External links">
-          <a href="https://github.com/FMigano" target="_blank" rel="noreferrer"><span className="sidebar-icon">⌁</span><span>GitHub</span></a>
-          <a href={`mailto:${contactEmail}`}><span className="sidebar-icon">✉</span><span>Get in touch</span></a>
-        </nav>
-        <div className="sidebar-footer">
-          <div className="online-status"><span /> 1 here now <span className="chat-label">Chat</span></div>
-          <button
-            type="button"
-            className="mode-toggle"
-            aria-pressed={isDarkMode}
-            aria-label={`Switch to ${isDarkMode ? 'light' : 'dark'} mode`}
-            onClick={() => setIsDarkMode((darkMode) => !darkMode)}
-          >
-            <span className="mode-switch"><span /></span> {isDarkMode ? 'Dark mode' : 'Light mode'}
-          </button>
-        </div>
-      </aside>
-
-      <button className="mobile-menu" type="button" aria-expanded={isMenuOpen} onClick={() => setIsMenuOpen((open) => !open)}>
-        <span className="sr-only">{isMenuOpen ? 'Close menu' : 'Open menu'}</span>
-        <span /><span />
-      </button>
-
       <div className="page-content">
+        <header className="arcade-nav">
+          <a className="arcade-brand" href="#top" onClick={closeMenu}>
+            <span className="brand-badge">FM</span>
+            <span><strong>FREDERICK</strong><small>DEV ARCADE</small></span>
+          </a>
+          <nav className={`arcade-nav-links${isMenuOpen ? ' is-open' : ''}`} aria-label="Portfolio navigation">
+            {navigation.map(({ href, label }) => (
+              <a
+                aria-current={activeSection === href ? 'location' : undefined}
+                className={activeSection === href ? 'is-active' : ''}
+                href={href}
+                key={href}
+                onClick={closeMenu}
+              >
+                {label === 'Home' ? 'Start' : label === 'Projects' ? 'Levels' : label === 'Mini-games' ? 'Arcade' : label === 'Journey' ? 'Player' : label === 'Certificates' ? 'Awards' : label === 'Stack' ? 'Power-ups' : 'Contact'}
+              </a>
+            ))}
+          </nav>
+          <div className="nav-actions">
+            <button
+              type="button"
+              className="theme-toggle"
+              aria-pressed={isDarkMode}
+              aria-label={`Switch to ${isDarkMode ? 'light' : 'dark'} mode`}
+              onClick={() => setIsDarkMode((darkMode) => !darkMode)}
+            >
+              <span aria-hidden="true">{isDarkMode ? '☀' : '☾'}</span>
+            </button>
+            <a className="nav-hire" href={`mailto:${contactEmail}`}>Hire me <ArrowUpRight /></a>
+            <button
+              className="nav-menu-toggle"
+              type="button"
+              aria-expanded={isMenuOpen}
+              aria-label={isMenuOpen ? 'Close navigation' : 'Open navigation'}
+              onClick={() => setIsMenuOpen((open) => !open)}
+            >
+              <span /><span />
+            </button>
+          </div>
+        </header>
+
         <section className="profile-section" id="top">
-          <div className="profile-art">
-            <div className="art-grid" />
-            <img src={profileImg} alt="Frederick Allen Migano" />
-            <span className="art-caption">Portrait<br /><strong>01 / 01</strong></span>
+          <div className="hero-art-wrap">
+            <div className="profile-art">
+              <div className="art-grid" />
+              <img src={profileImg} alt="Frederick Allen Migano" />
+              <div className="screen-hud"><span>HI SCORE&nbsp; 999999</span><span>PLAYER 01</span></div>
+              <span className="art-caption">FM-CADE<br /><strong>INSERT COIN</strong></span>
+            </div>
+            <span className="hero-sticker hero-sticker-js" aria-hidden="true">JS<br /><small>LVL 04</small></span>
+            <span className="hero-sticker hero-sticker-star" aria-hidden="true">✳</span>
+            <span className="hero-side-label" aria-hidden="true">PLAYER ONE</span>
           </div>
           <div className="profile-copy">
-            <p className="kicker">Web and Mobile Developer · Dasmariñas, PH</p>
-            <h1>Frederick Allen<br /><span>Migano</span></h1>
-            <p className="profile-lede">I&apos;m a 4th year college student building web and mobile applications with care, curiosity, and a practical approach to technology.</p>
+            <p className="kicker"><span className="live-dot" /> PLAYER 1 READY · DASMARIÑAS, PH</p>
+            <h1>I build<br /><span>playful</span><br />things.</h1>
+            <p className="profile-name">I&apos;m Frederick Allen Migano, a 4th year college student and web &amp; mobile developer.</p>
+            <p className="profile-lede">I turn ideas into useful apps with a little personality, a lot of curiosity, and care for the details.</p>
             <p className="profile-lede">These days, I&apos;m focused on exploring new technologies, working on useful projects, and turning ideas into things people enjoy using.</p>
             <div className="profile-badge">✦ Currently open to opportunities</div>
-            <a className="resume-download" href="/Frederick_Allen_Migano_Resume.pdf" download="Frederick_Allen_Migano_Resume.pdf">
+            <div className="hero-actions">
+              <a className="resume-download" href="#work">Press start <span aria-hidden="true">▶</span></a>
+              <a className="resume-download resume-secondary" href="/Frederick_Allen_Migano_Resume.pdf" download="Frederick_Allen_Migano_Resume.pdf">
               <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8m-3-3 3 3 3-3M3 12v2h10v-2" /></svg>
-              Download Resume
-            </a>
+                Resume
+              </a>
+            </div>
             <p className="kicker tools-label">Tools in my workflow</p>
             <div className="tool-list"><span>React</span><span>Flutter</span><span>Firebase</span><span>GitHub</span></div>
             <div className="social-links">
@@ -274,7 +390,8 @@ function App() {
         </section>
 
         <section className="content-section" id="work">
-          <div className="section-topline"><p className="kicker">01 · Projects</p><a className="all-link" href="https://github.com/FMigano" target="_blank" rel="noreferrer">all work <ArrowUpRight /></a></div>
+          <div className="section-topline"><p className="kicker">01 · Level select</p><a className="all-link" href="https://github.com/FMigano" target="_blank" rel="noreferrer">More on GitHub <ArrowUpRight /></a></div>
+          <h2 className="section-heading">Pick a <span>level.</span></h2>
           <div className="project-grid">
             {projects.map((project) => (
               <article className={`project-card ${project.accent}`} key={project.title}>
@@ -323,8 +440,206 @@ function App() {
           </div>
         </section>
 
+        <section className="arcade-section" id="arcade">
+          <div className="section-topline">
+            <p className="kicker">02 · Bonus round</p>
+            <span className="arcade-instruction">Four tiny games · zero quarters</span>
+          </div>
+          <div className="arcade-heading">
+            <div><p className="kicker">PLAYER TWO, YOUR TURN</p><h2>Press <span>play.</span></h2></div>
+            <span aria-hidden="true">✳</span>
+          </div>
+          <div className="game-grid">
+            <article className="game-card quiz-game">
+              <div className="game-card-top"><span>GAME 01</span><span>KNOWLEDGE CHECK</span></div>
+              <h3>Code break</h3>
+              <p className="game-description">Three quick questions from the world of web development.</p>
+              <div className="quiz-progress" aria-label={`Question ${quizIndex + 1} of ${quizQuestions.length}`}>
+                {quizQuestions.map((question, index) => (
+                  <span className={index <= quizIndex ? 'is-filled' : ''} key={question.question} />
+                ))}
+                <span className="quiz-counter">{String(quizIndex + 1).padStart(2, '0')} / {quizQuestions.length}</span>
+              </div>
+              <p className="quiz-question">{currentQuestion.question}</p>
+              <div className="quiz-options">
+                {currentQuestion.options.map((option, index) => {
+                  const isSelected = quizChoice === index
+                  const isCorrect = currentQuestion.answer === index
+                  const resultClass = quizChoice === null ? '' : isCorrect ? 'is-correct' : isSelected ? 'is-incorrect' : ''
+
+                  return (
+                    <button
+                      className={`quiz-option ${resultClass}`}
+                      disabled={quizChoice !== null}
+                      key={option}
+                      onClick={() => {
+                        setQuizChoice(index)
+                        if (isCorrect) setQuizScore((score) => score + 1)
+                      }}
+                      type="button"
+                    >
+                      <span>{String.fromCharCode(65 + index)}</span>{option}
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="quiz-footer" aria-live="polite">
+                <span>{quizChoice === null ? 'Choose your answer' : currentQuestion.answer === quizChoice ? 'Nice one! Correct.' : 'Not quite. Keep going!'}</span>
+                {quizChoice !== null && (
+                  <button
+                    className="game-action"
+                    onClick={() => {
+                      if (isQuizComplete) {
+                        setQuizIndex(0)
+                        setQuizScore(0)
+                      } else {
+                        setQuizIndex((index) => index + 1)
+                      }
+                      setQuizChoice(null)
+                    }}
+                    type="button"
+                  >
+                    {isQuizComplete ? `Play again · ${quizScore}/${quizQuestions.length}` : 'Next →'}
+                  </button>
+                )}
+              </div>
+            </article>
+
+            <article className="game-card reaction-game">
+              <div className="game-card-top"><span>GAME 02</span><span>REACTION TEST</span></div>
+              <h3>Bug zapper</h3>
+              <p className="game-description">Wait for the green signal, then click as fast as you can.</p>
+              <div className={`reaction-arena is-${reactionStatus}`} aria-live="polite">
+                <span className="reaction-star" aria-hidden="true">{reactionStatus === 'go' ? '!' : '✳'}</span>
+                <p>
+                  {reactionStatus === 'idle' && 'Ready to test your reflexes?'}
+                  {reactionStatus === 'waiting' && 'Wait for it...'}
+                  {reactionStatus === 'go' && 'NOW!'}
+                  {reactionStatus === 'early' && 'Too soon! Try again.'}
+                  {reactionStatus === 'done' && `Your time: ${reactionTime} ms`}
+                </p>
+              </div>
+              <button
+                className="reaction-button"
+                onClick={() => {
+                  if (reactionStatus === 'waiting') {
+                    setReactionStatus('early')
+                  } else if (reactionStatus === 'go') {
+                    setReactionTime(Math.round(performance.now() - reactionStartedAt))
+                    setReactionStatus('done')
+                  } else {
+                    setReactionTime(null)
+                    setReactionDelay(1500 + Math.floor(Math.random() * 2500))
+                    setReactionStatus('waiting')
+                  }
+                }}
+                type="button"
+              >
+                {reactionStatus === 'idle' || reactionStatus === 'early' || reactionStatus === 'done' ? 'Start round' : reactionStatus === 'waiting' ? 'Wait for green…' : 'Zap it!'}
+              </button>
+              <p className="reaction-hint">Don&apos;t click until the panel turns green.</p>
+            </article>
+
+            <article className="game-card memory-game">
+              <div className="game-card-top"><span>GAME 03</span><span>MEMORY MATCH</span></div>
+              <h3>Stack sync</h3>
+              <p className="game-description">Flip the tiles. Match all four pairs in as few moves as you can.</p>
+              <div className="memory-score" aria-live="polite">
+                <span>MOVES <strong>{memoryMoves}</strong></span>
+                <span>PAIRS <strong>{memoryMatched.length / 2}/4</strong></span>
+              </div>
+              <div className="memory-board">
+                {memoryDeck.map((card, index) => {
+                  const isRevealed = memoryFlipped.includes(card.id) || memoryMatched.includes(card.id)
+                  const isMatched = memoryMatched.includes(card.id)
+
+                  return (
+                    <button
+                      aria-label={isRevealed ? `${card.value}${isMatched ? ', matched' : ''}` : `Reveal hidden card ${index + 1}`}
+                      aria-pressed={isRevealed}
+                      className={`memory-tile${isRevealed ? ' is-revealed' : ''}${isMatched ? ' is-matched' : ''}`}
+                      disabled={isMatched}
+                      key={card.id}
+                      onClick={() => {
+                        if (memoryFlipped.length >= 2 || memoryFlipped.includes(card.id) || isMatched) return
+
+                        if (memoryFlipped.length === 1) {
+                          const firstCardId = memoryFlipped[0]
+                          const firstCard = memoryDeck.find((item) => item.id === firstCardId)
+                          setMemoryMoves((moves) => moves + 1)
+
+                          if (firstCard?.value === card.value) {
+                            setMemoryMatched((matched) => [...matched, firstCardId, card.id])
+                            setMemoryFlipped([])
+                          } else {
+                            setMemoryFlipped([firstCardId, card.id])
+                            memoryTimeout.current = window.setTimeout(() => {
+                              setMemoryFlipped([])
+                            }, 850)
+                          }
+                        } else {
+                          setMemoryFlipped([card.id])
+                        }
+                      }}
+                      type="button"
+                    >
+                      {isRevealed ? card.value : '?'}
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="memory-footer">
+                <span>{memoryMatched.length === memoryDeck.length ? `Perfect match in ${memoryMoves} moves!` : 'Find the matching pairs.'}</span>
+                <button
+                  className="game-action"
+                  onClick={() => {
+                    window.clearTimeout(memoryTimeout.current)
+                    setMemoryDeck(createMemoryDeck())
+                    setMemoryFlipped([])
+                    setMemoryMatched([])
+                    setMemoryMoves(0)
+                  }}
+                  type="button"
+                >
+                  Shuffle ↻
+                </button>
+              </div>
+            </article>
+
+            <article className="game-card sprint-game">
+              <div className="game-card-top"><span>GAME 04</span><span>7-SECOND SPRINT</span></div>
+              <h3>Commit frenzy</h3>
+              <p className="game-description">Mash the commit button and ship as many imaginary updates as possible.</p>
+              <div className="sprint-display" aria-live="polite">
+                <div className="sprint-stat"><strong>{tapCount.toString().padStart(2, '0')}</strong><span>COMMITS</span></div>
+                <div className={`sprint-clock${tapTime <= 3 && tapGameStatus === 'running' ? ' is-low' : ''}`}>
+                  <strong>{tapGameStatus === 'idle' ? '07' : tapTime.toString().padStart(2, '0')}</strong><span>SECONDS</span>
+                </div>
+              </div>
+              <button
+                className={`commit-button${tapGameStatus === 'running' ? ' is-running' : ''}`}
+                onClick={() => {
+                  if (tapGameStatus === 'running') {
+                    setTapCount((count) => count + 1)
+                  } else {
+                    setTapCount(0)
+                    setTapTime(7)
+                    setTapGameStatus('running')
+                  }
+                }}
+                type="button"
+              >
+                {tapGameStatus === 'running' ? 'COMMIT! +' : tapGameStatus === 'done' ? 'RUN IT BACK ↻' : 'START SPRINT →'}
+              </button>
+              <p className="sprint-hint" aria-live="polite">
+                {tapGameStatus === 'done' ? `Build shipped: ${tapCount} ${tapCount === 1 ? 'commit' : 'commits'}!` : tapGameStatus === 'running' ? 'Keep shipping, developer!' : 'You have 7 seconds on the clock.'}
+              </p>
+            </article>
+          </div>
+        </section>
+
         <section className="split-section" id="journey">
-          <div><p className="kicker">02 · Journey</p><h2>Learning by<br /><em>building.</em></h2></div>
+          <div><p className="kicker">03 · Player profile</p><h2>Player<br /><em>profile.</em></h2></div>
           <div className="journey-copy">
             <article className="education-entry">
               <p className="education-period">2022–Present</p>
@@ -340,13 +655,14 @@ function App() {
 
         <section className="certificates-section" id="certificates">
           <div className="section-topline">
-            <p className="kicker">03 · Certificates</p>
-            <span className="certificate-count">{certificates.length} credentials</span>
+            <p className="kicker">04 · Trophy shelf</p>
+            <span className="certificate-count">{certificates.length} unlocks</span>
           </div>
+          <h2 className="section-heading">Achievements <span>unlocked.</span></h2>
           <div className="certificate-grid">
             {certificates.map((certificate) => (
               <article className="certificate-card" key={certificate.title}>
-                <button type="button" className="certificate-preview" aria-label={`View ${certificate.title}`} onClick={(event) => event.currentTarget.querySelector('img')?.requestFullscreen?.()}>
+                <button type="button" className="certificate-preview" aria-label={`View ${certificate.title}`} onClick={() => setActiveCertificate(certificate)}>
                   <img src={certificate.image} alt={certificate.title} />
                   <span>View certificate ↗</span>
                 </button>
@@ -359,8 +675,39 @@ function App() {
           </div>
         </section>
 
+        {activeCertificate && (
+          <dialog
+            aria-labelledby="certificate-lightbox-title"
+            className="certificate-lightbox"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) event.currentTarget.close()
+            }}
+            onCancel={(event) => {
+              event.preventDefault()
+              setActiveCertificate(null)
+            }}
+            onClose={() => setActiveCertificate(null)}
+            ref={certificateDialog}
+          >
+            <div className="certificate-lightbox-header">
+              <div>
+                <p>TROPHY UNLOCKED · {activeCertificate.issuer}</p>
+                <h2 id="certificate-lightbox-title">{activeCertificate.title}</h2>
+              </div>
+              <button type="button" onClick={() => certificateDialog.current?.close()}>
+                Close <span aria-hidden="true">×</span>
+              </button>
+            </div>
+            <div className="certificate-lightbox-image-wrap">
+              <img src={activeCertificate.image} alt={`${activeCertificate.title}, full certificate`} />
+            </div>
+            <p className="certificate-lightbox-hint">Press ESC or click outside to return to the trophy shelf.</p>
+          </dialog>
+        )}
+
         <section className="stack-section" id="stack">
-          <p className="kicker">04 · Stack</p>
+          <p className="kicker">05 · Power-ups</p>
+          <h2 className="section-heading">My <span>loadout.</span></h2>
           <div className="stack-groups">
             {skillGroups.map((group) => (
               <article className="stack-group" key={group.title}>
@@ -391,9 +738,14 @@ function App() {
         </section>
 
         <section className="contact-section" id="contact">
-          <p className="kicker">05 · Availability</p>
-          <h2>Have something<br /><em>in mind?</em></h2>
-          <a className="contact-button" href={`mailto:${contactEmail}`}>Let&apos;s talk <ArrowUpRight /></a>
+          <p className="kicker">06 · Continue?</p>
+          <h2>Insert<br /><em>coin.</em></h2>
+          <p className="contact-copy">Got a good idea or a fun challenge? Drop a coin, send a message, and let&apos;s build something worth playing.</p>
+          <div className="contact-actions">
+            <span className="contact-coin" aria-hidden="true">FM</span>
+            <a className="contact-button" href={`mailto:${contactEmail}`}>Start a project <ArrowUpRight /></a>
+          </div>
+          <a className="contact-email" href={`mailto:${contactEmail}`}>{contactEmail}</a>
         </section>
 
         <footer className="site-footer"><span>© 2026 Frederick Allen Migano</span><span>Made with intention · Dasmariñas, PH</span></footer>
